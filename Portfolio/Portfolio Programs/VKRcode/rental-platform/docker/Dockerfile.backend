@@ -1,0 +1,24 @@
+FROM python:3.11-slim-bookworm
+
+WORKDIR /app
+
+# Установка системных зависимостей (libaio1 нужен для Oracle Instant Client)
+RUN apt-get update && apt-get install -y libaio1 wget unzip && rm -rf /var/lib/apt/lists/*
+
+# Скачивание и установка Oracle Instant Client (basic)
+RUN wget https://download.oracle.com/otn_software/linux/instantclient/2110000/instantclient-basic-linux.x64-21.10.0.0.0dbru.zip && \
+    unzip instantclient-basic-linux.x64-21.10.0.0.0dbru.zip && \
+    mv instantclient_21_10 /usr/local/instantclient && \
+    rm instantclient-basic-linux.x64-21.10.0.0.0dbru.zip
+
+ENV LD_LIBRARY_PATH=/usr/local/instantclient:$LD_LIBRARY_PATH
+
+# Копируем зависимости
+COPY backend/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Копируем исходный код бэкенда
+COPY backend/ .
+
+# Запуск через Gunicorn (производственный сервер)
+CMD ["gunicorn", "--bind", "0.0.0.0:5000", "run:app"]

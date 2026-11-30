@@ -1,0 +1,45 @@
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.backend
+    container_name: rental-backend
+    environment:
+      DB_USER: rental_user
+      DB_PASS: password
+      DB_DSN: 192.168.65.254:1522/FREEPDB1
+      SECRET_KEY: супердлинныйключнесколькословдлинойболее32байт
+      SMTP_EMAIL: igoraksy@gmail.com
+      SMTP_PASSWORD: gdtf bixx bxjw kkls
+      SMTP_HOST: smtp.gmail.com
+      SMTP_PORT: 587
+      YOOKASSA_SHOP_ID: 1369798
+      YOOKASSA_SECRET_KEY: test_XdNJMv0P1kHuSI3nENGpz2Cl5Maag5mf6N2QXf5Y-KE
+    ports:
+      - "5000:5000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    restart: unless-stopped
+    command: gunicorn --bind 0.0.0.0:5000 --timeout 120 --workers 2 run:app
+
+  smee:
+    image: node:20-alpine
+    container_name: rental-smee
+    command: sh -c "npx smee-client -u https://smee.io/XPccvpOz1JvvY3Nb -t http://backend:5000/payment/webhook"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.frontend
+    container_name: rental-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
